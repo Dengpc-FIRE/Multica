@@ -27,7 +27,7 @@ import type { CloudRuntimeNode } from "../runtimes/cloud-runtime";
 export interface AppConfigResponse {
   cdn_domain: string;
   // True when the CDN domain serves private content via time-bounded signed
-  // URLs (CloudFront signing) — raw storage URLs on that domain are NOT
+  // URLs (CloudFront signing) �?raw storage URLs on that domain are NOT
   // publicly fetchable and must not be used as native media sources
   // (MUL-3254). Older servers omit the field; treat that as false.
   cdn_signed?: boolean;
@@ -42,7 +42,7 @@ export interface AppConfigResponse {
 }
 
 // ---------------------------------------------------------------------------
-// Schemas for the highest-risk API endpoints — those whose responses drive
+// Schemas for the highest-risk API endpoints �?those whose responses drive
 // the issue detail page (timeline, comments, subscribers) and the issues
 // list. These are the surfaces that white-screened in #2143 / #2147 / #2192.
 //
@@ -57,13 +57,13 @@ export interface AppConfigResponse {
 //   - Every object schema ends with `.loose()` so unknown server-side
 //     fields pass through unchanged. zod 4's `.object()` defaults to STRIP,
 //     which would silently delete fields the schema didn't explicitly list
-//     — fine while the TS type doesn't claim them, but the moment a future
+//     �?fine while the TS type doesn't claim them, but the moment a future
 //     PR adds a TS field without updating the schema, the cast `as T` lies
 //     and the field shows up as `undefined` at runtime. `.loose()` removes
 //     that synchronisation hazard.
 //
 // These schemas are deliberately not typed as `z.ZodType<TimelineEntry>` /
-// `z.ZodType<Issue>` etc. — the strict TS types narrow string fields to
+// `z.ZodType<Issue>` etc. �?the strict TS types narrow string fields to
 // literal unions, which would defeat the leniency above. `parseWithFallback`
 // returns the parsed value cast to the caller-supplied `T`, so the strict
 // type still flows out at the call site; the schema only guards shape.
@@ -87,7 +87,7 @@ const AttachmentSchema = z.object({
 
 // Standalone attachment lookup (`GET /api/attachments/{id}`) is the source of
 // truth for click-time download URLs. The two fields the download flow opens
-// in a new tab — `download_url` and `url` — must be strings, otherwise we'd
+// in a new tab �?`download_url` and `url` �?must be strings, otherwise we'd
 // happily `window.open(undefined)`. `filename` gates the toast/title and is
 // also enforced so a missing value falls back to the empty record below.
 //
@@ -130,7 +130,7 @@ export const EMPTY_ATTACHMENT: Attachment = {
 // silently drop new fields and surface as a "field neither showed up in
 // the UI" mystery the next time the TS type adopted them but the schema
 // wasn't updated in lock-step. `.loose()` removes that synchronisation
-// hazard — the schema validates the shape it knows about and leaves the
+// hazard �?the schema validates the shape it knows about and leaves the
 // rest alone.
 const TimelineEntrySchema = z.object({
   type: z.string(),
@@ -151,7 +151,7 @@ const TimelineEntrySchema = z.object({
 }).loose();
 
 // /timeline returns a flat array of TimelineEntry, oldest first. The
-// previously cursor-paginated wrapper was removed (#1929) — at observed data
+// previously cursor-paginated wrapper was removed (#1929) �?at observed data
 // sizes (p99 ~30 entries per issue) paged delivery only created bugs.
 export const TimelineEntriesSchema = z.array(TimelineEntrySchema);
 
@@ -330,7 +330,7 @@ export const EMPTY_CLOUD_RUNTIME_NODE: CloudRuntimeNode = {
 // Workspace dashboard schemas
 //
 // The dashboard hits three independent rollup endpoints. Each returns a flat
-// array, and every field is consumed by chart / KPI math — a missing number
+// array, and every field is consumed by chart / KPI math �?a missing number
 // silently degrades to NaN downstream, so we coerce missing numbers to 0.
 // String fields default to "" (no enum narrowing) to survive future model /
 // agent ID drift, and so a single null from tz-aware SQL bucketing fails
@@ -382,7 +382,7 @@ const DashboardRunTimeDailySchema = z.object({
 export const DashboardRunTimeDailyListSchema = z.array(DashboardRunTimeDailySchema);
 
 // ---------------------------------------------------------------------------
-// Runtime usage schemas — the runtime-detail page's four usage endpoints
+// Runtime usage schemas �?the runtime-detail page's four usage endpoints
 // (`/api/runtimes/:id/usage*`). Same leniency rules as the dashboard
 // schemas above: numbers default to 0, strings to "", `.loose()` passes
 // unknown fields.
@@ -498,7 +498,7 @@ export const EMPTY_CANCEL_TASK_RESPONSE: CancelTaskResponse = {
 };
 
 // ---------------------------------------------------------------------------
-// Agent template catalog — `/api/agent-templates*` and the
+// Agent template catalog �?`/api/agent-templates*` and the
 // create-from-template response. The desktop app's create-agent picker
 // reaches these endpoints, and a future server change to the template shape
 // would white-screen older installed builds (#2192 pattern) without these
@@ -520,7 +520,7 @@ const AgentTemplateSummarySchemaBase = z.object({
   category: z.string().optional(),
   icon: z.string().optional(),
   accent: z.string().optional(),
-  // skills MUST default to [] — picker code reads `template.skills.length`
+  // skills MUST default to [] �?picker code reads `template.skills.length`
   // and `.map(...)`, both of which crash on `undefined`. The most common
   // future drift (field renamed / wrapped) lands here.
   skills: z.array(AgentTemplateSkillRefSchema).default([]),
@@ -529,7 +529,7 @@ const AgentTemplateSummarySchemaBase = z.object({
 export const AgentTemplateSummarySchema = AgentTemplateSummarySchemaBase;
 
 // List endpoint historically returns a bare array. Server could legitimately
-// migrate to `{templates: [...]}` later — we accept either shape so an old
+// migrate to `{templates: [...]}` later �?we accept either shape so an old
 // desktop survives the upgrade.
 export const AgentTemplateSummaryListSchema = z.union([
   z.array(AgentTemplateSummarySchemaBase),
@@ -557,7 +557,7 @@ export const EMPTY_AGENT_TEMPLATE_DETAIL: AgentTemplate = {
   instructions: "",
 };
 
-// `agent` is a full Agent record — schematising every field would duplicate
+// `agent` is a full Agent record �?schematising every field would duplicate
 // a 50-field interface and bit-rot fast. We keep it loose and require only
 // `id`, the one field the create-from-template flow consumes (used to
 // navigate to the new agent's detail page). Downstream code already
@@ -573,8 +573,7 @@ export const CreateAgentFromTemplateResponseSchema = z.object({
 }).loose();
 
 // Fallback when the success response fails to parse. The agent server-side
-// has likely been created already, so we can't pretend nothing happened —
-// the caller (`create-agent-dialog.tsx`) is responsible for noticing
+// has likely been created already, so we can't pretend nothing happened �?// the caller (`create-agent-dialog.tsx`) is responsible for noticing
 // `agent.id === ""` and skipping navigation while keeping the list
 // invalidation, so the user finds their new agent in the list.
 export const EMPTY_CREATE_AGENT_FROM_TEMPLATE_RESPONSE: CreateAgentFromTemplateResponse = {
@@ -628,7 +627,7 @@ export const EMPTY_SQUAD: Squad = {
   member_preview: [],
 };
 
-// Squad member status — backs the Squad detail page's Members tab. status
+// Squad member status �?backs the Squad detail page's Members tab. status
 // is `string | null` (not the narrow `SquadMemberStatusValue` union) so a
 // new server-side status doesn't fail the parse; the UI defaults to a
 // neutral pill for unknown values.
@@ -654,7 +653,7 @@ export const SquadMemberStatusListResponseSchema = z.object({
 export const EMPTY_SQUAD_MEMBER_STATUS_LIST = { members: [] };
 
 // ---------------------------------------------------------------------------
-// Structured error body — POST /api/workspaces/:wsId/issues 409 conflict.
+// Structured error body �?POST /api/workspaces/:wsId/issues 409 conflict.
 //
 // When the server detects an active issue with the same title in the same
 // workspace, it returns `{ code: "active_duplicate_issue", error, issue }`
@@ -664,7 +663,7 @@ export const EMPTY_SQUAD_MEMBER_STATUS_LIST = { members: [] };
 //
 // Strict guarantees:
 //   - `code` is a literal so a future server rename (e.g. `duplicate_issue`)
-//     fails the parse and falls back to a normal error toast — drift never
+//     fails the parse and falls back to a normal error toast �?drift never
 //     ships as a broken duplicate UI.
 //   - `issue` is required; without an id/identifier/title the "view existing"
 //     button has nothing to point at, so we'd rather fall back than guess.
@@ -696,7 +695,7 @@ export interface DuplicateIssueErrorBody {
 }
 
 // ---------------------------------------------------------------------------
-// Webhook delivery schemas — backing the Autopilot Deliveries section. Enums
+// Webhook delivery schemas �?backing the Autopilot Deliveries section. Enums
 // (`status`, `signature_status`, `provider`) are kept as `z.string()` so a
 // future server-side value (e.g. a Stripe provider, a new dedupe state)
 // degrades to a generic UI fallback rather than collapsing the list into
@@ -748,7 +747,7 @@ export const EMPTY_LIST_WEBHOOK_DELIVERIES_RESPONSE: ListWebhookDeliveriesRespon
 // `last_run_status`) stay `z.string()` so future server-side values degrade
 // to a generic UI fallback. The three derived fields (trigger_kinds /
 // next_run_at / last_run_status) are list-endpoint-only and absent on older
-// servers — optional by contract, the list renders "—" without them.
+// servers �?optional by contract, the list renders "�? without them.
 // ---------------------------------------------------------------------------
 
 const AutopilotListItemSchema = z.object({
@@ -807,13 +806,13 @@ export const EMPTY_WEBHOOK_DELIVERY: WebhookDelivery = {
 };
 
 // ---------------------------------------------------------------------------
-// User (`/api/me` GET + PATCH). The auth store and Settings → Account both
-// trust this shape — a drift here would knock both surfaces out. Kept
+// User (`/api/me` GET + PATCH). The auth store and Settings �?Account both
+// trust this shape �?a drift here would knock both surfaces out. Kept
 // lenient by the same rules as IssueSchema: enums stay `z.string()`,
 // nullable fields are unioned with `null`, unknown server fields pass
 // through via `.loose()`. `profile_description` is the field added in
 // MUL-2406; the server emits `""` when unset (NOT NULL DEFAULT ''), so
-// the schema defaults to `""` too — keeps the type tight without
+// the schema defaults to `""` too �?keeps the type tight without
 // breaking older backends that don't return the column yet.
 // ---------------------------------------------------------------------------
 
@@ -850,7 +849,7 @@ export const EMPTY_USER: User = {
 // ---------------------------------------------------------------------------
 // Billing schemas (cloud-billing proxy surface)
 //
-// All billing JSON we receive comes from multica-cloud verbatim — we proxy
+// All billing JSON we receive comes from multica-cloud verbatim �?we proxy
 // the bytes without re-shaping. These schemas use `loose()` so a future
 // non-breaking field addition on the cloud side doesn't crash us; required
 // fields are still strictly enforced. EMPTY_* constants supply the
@@ -942,7 +941,7 @@ export const BillingTopupSchema = z.object({
   status: z.string(),
   tier_id: z.string().default(""),
   stripe_checkout_id: z.string().default(""),
-  // Only set after status reaches `credited` — leave optional rather
+  // Only set after status reaches `credited` �?leave optional rather
   // than coerce to "" so a UI can branch on existence.
   purchase_batch_id: z.string().optional(),
   created_at: z.string(),
@@ -1016,3 +1015,108 @@ export const CreateBillingPortalSessionResponseSchema = z.object({
 export const EMPTY_CREATE_BILLING_PORTAL_SESSION_RESPONSE: CreateBillingPortalSessionResponse = {
   url: "",
 };
+
+const WorkflowNodeSchema = z.object({
+  id: z.string(),
+  type: z.string(),
+  label: z.string().default(""),
+  position: z.object({ x: z.number().default(0), y: z.number().default(0) }).loose().default({ x: 0, y: 0 }),
+  config: z.record(z.string(), z.unknown()).default({}),
+}).loose();
+
+const WorkflowEdgeSchema = z.object({
+  id: z.string().optional(),
+  source: z.string(),
+  target: z.string(),
+}).loose();
+
+export const WorkflowDefinitionSchema = z.object({
+  version: z.number().default(1),
+  template_slug: z.string().optional(),
+  nodes: z.array(WorkflowNodeSchema).default([]),
+  edges: z.array(WorkflowEdgeSchema).default([]),
+}).loose();
+
+export const WorkflowSchema = z.object({
+  id: z.string(),
+  workspace_id: z.string(),
+  title: z.string(),
+  description: z.string().nullable().default(null),
+  status: z.string(),
+  definition: WorkflowDefinitionSchema.default({ version: 1, nodes: [], edges: [] }),
+  canvas_state: z.record(z.string(), z.unknown()).default({}),
+  created_by_type: z.string(),
+  created_by_id: z.string(),
+  created_at: z.string(),
+  updated_at: z.string(),
+}).loose();
+
+export const WorkflowRunStepSchema = z.object({
+  id: z.string(),
+  workflow_run_id: z.string(),
+  node_id: z.string(),
+  node_type: z.string(),
+  agent_id: z.string().nullable().default(null),
+  task_id: z.string().nullable().default(null),
+  status: z.string(),
+  input: z.unknown().nullable().default(null),
+  output: z.unknown().nullable().default(null),
+  error: z.string().nullable().default(null),
+  started_at: z.string().nullable().default(null),
+  completed_at: z.string().nullable().default(null),
+  created_at: z.string(),
+}).loose();
+
+export const WorkflowRunSchema = z.object({
+  id: z.string(),
+  workflow_id: z.string(),
+  workspace_id: z.string(),
+  status: z.string(),
+  input: z.unknown().nullable().default(null),
+  output: z.unknown().nullable().default(null),
+  failure_reason: z.string().nullable().default(null),
+  created_by_type: z.string(),
+  created_by_id: z.string(),
+  started_at: z.string().nullable().default(null),
+  completed_at: z.string().nullable().default(null),
+  created_at: z.string(),
+  steps: z.array(WorkflowRunStepSchema).optional(),
+}).loose();
+
+export const ListWorkflowsResponseSchema = z.object({
+  workflows: z.array(WorkflowSchema).default([]),
+  total: z.number().default(0),
+}).loose();
+
+export const GetWorkflowResponseSchema = z.object({
+  workflow: WorkflowSchema,
+  runs: z.array(WorkflowRunSchema).default([]),
+}).loose();
+
+export const ListWorkflowRunsResponseSchema = z.object({
+  runs: z.array(WorkflowRunSchema).default([]),
+}).loose();
+
+export const WorkflowValidationResponseSchema = z.object({
+  valid: z.boolean().default(false),
+  issues: z.array(z.object({ field: z.string(), message: z.string() }).loose()).default([]),
+}).loose();
+
+export const EMPTY_LIST_WORKFLOWS_RESPONSE = { workflows: [], total: 0 };
+export const EMPTY_GET_WORKFLOW_RESPONSE = {
+  workflow: {
+    id: "",
+    workspace_id: "",
+    title: "",
+    description: null,
+    status: "draft",
+    definition: { version: 1, nodes: [], edges: [] },
+    canvas_state: {},
+    created_by_type: "member",
+    created_by_id: "",
+    created_at: "",
+    updated_at: "",
+  },
+  runs: [],
+};
+export const EMPTY_LIST_WORKFLOW_RUNS_RESPONSE = { runs: [] };

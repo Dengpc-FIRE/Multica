@@ -79,7 +79,12 @@ export type WSEventType =
   | "github_installation:deleted"
   | "pull_request:linked"
   | "pull_request:updated"
-  | "pull_request:unlinked";
+  | "pull_request:unlinked"
+  | "workflow:created"
+  | "workflow:updated"
+  | "workflow:deleted"
+  | "workflow_run:updated"
+  | "workflow_step:updated";
 
 export interface WSMessage<T = unknown> {
   type: WSEventType;
@@ -251,7 +256,7 @@ export interface TaskRunningPayload {
 }
 
 // task:waiting_local_directory fires when the daemon dequeues a task but
-// can't immediately acquire the on-disk path lock — another task on this
+// can't immediately acquire the on-disk path lock �?another task on this
 // daemon is already executing in the same local_directory. The optional
 // `wait_reason` mirrors the server-side hint (path / holder task id), but
 // is not yet surfaced end-to-end; the UI today only reads the status.
@@ -380,15 +385,15 @@ export interface InvitationRevokedPayload {
 /**
  * Maps every WSEventType to its payload interface. Events whose payload
  * shape isn't formally typed (server emits an object the client doesn't
- * meaningfully consume yet) fall back to `unknown` — callers must narrow
+ * meaningfully consume yet) fall back to `unknown` �?callers must narrow
  * before access.
  *
  * Use via `WSEventPayload<E>` rather than indexing the map directly:
  *   const handler = (payload: WSEventPayload<"issue:created">) => { ... };
  *
  * Adding a new event: extend WSEventType first (above), then append a key
- * here. TS will compile-error every WSClient.on("new:event", …) site that
- * forgets the payload shape — that's the whole point.
+ * here. TS will compile-error every WSClient.on("new:event", �? site that
+ * forgets the payload shape �?that's the whole point.
  */
 export interface WSEventPayloadMap {
   "issue:created": IssueCreatedPayload;
@@ -442,7 +447,7 @@ export interface WSEventPayloadMap {
   "invitation:accepted": InvitationAcceptedPayload;
   "invitation:declined": InvitationDeclinedPayload;
   "invitation:revoked": InvitationRevokedPayload;
-  // No formal payload interfaces yet — server emits domain objects clients
+  // No formal payload interfaces yet �?server emits domain objects clients
   // currently consume as opaque triggers (refetch on receipt).
   "daemon:heartbeat": unknown;
   "daemon:register": unknown;
@@ -467,7 +472,7 @@ export interface WSEventPayloadMap {
 
 /**
  * Payload type for a given event. Lookup against WSEventPayloadMap with
- * `unknown` as the safety net — if a future WSEventType is added without
+ * `unknown` as the safety net �?if a future WSEventType is added without
  * a map entry, callers see `unknown` (forced narrow) rather than `any`
  * (silent unsafe access).
  */

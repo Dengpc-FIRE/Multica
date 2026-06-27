@@ -33,6 +33,7 @@ import {
   BarChart3,
   X,
   Zap,
+  GitBranch,
   Users,
 } from "lucide-react";
 import { WorkspaceAvatar } from "../workspace/workspace-avatar";
@@ -85,7 +86,7 @@ import { useT } from "../i18n";
 
 // Top-level nav items stay active when the user is on a child route
 // (e.g. "Projects" stays lit on /:slug/projects/:id). Pinned items keep
-// strict equality elsewhere — a pinned project shouldn't highlight on
+// strict equality elsewhere �?a pinned project shouldn't highlight on
 // sub-pages of itself.
 function isNavActive(pathname: string, href: string): boolean {
   return pathname === href || pathname.startsWith(href + "/");
@@ -93,7 +94,7 @@ function isNavActive(pathname: string, href: string): boolean {
 
 // Stable empty arrays for query defaults. Using an inline `= []` default on
 // `useQuery` creates a new array reference on every render when `data` is
-// undefined (e.g. query disabled or loading) — which in turn breaks any
+// undefined (e.g. query disabled or loading) �?which in turn breaks any
 // `useEffect`/`useMemo` that depends on the value, and can trigger infinite
 // re-render loops when the effect itself calls `setState`.
 const EMPTY_PINS: PinnedItem[] = [];
@@ -110,6 +111,7 @@ type NavKey =
   | "issues"
   | "projects"
   | "autopilots"
+  | "workflows"
   | "agents"
   | "squads"
   | "usage"
@@ -117,13 +119,14 @@ type NavKey =
   | "skills"
   | "settings";
 
-// Static schema (key + icon) — labels resolved at render via useT("layout").
+// Static schema (key + icon) �?labels resolved at render via useT("layout").
 type NavLabelKey =
   | "inbox"
   | "my_issues"
   | "issues"
   | "projects"
   | "autopilots"
+  | "workflows"
   | "agents"
   | "squads"
   | "usage"
@@ -140,6 +143,7 @@ const workspaceNav: { key: NavKey; labelKey: NavLabelKey; icon: typeof Inbox }[]
   { key: "issues", labelKey: "issues", icon: ListTodo },
   { key: "projects", labelKey: "projects", icon: FolderKanban },
   { key: "autopilots", labelKey: "autopilots", icon: Zap },
+  { key: "workflows", labelKey: "workflows", icon: GitBranch },
   { key: "agents", labelKey: "agents", icon: Bot },
   { key: "squads", labelKey: "squads", icon: Users },
   { key: "usage", labelKey: "usage", icon: BarChart3 },
@@ -159,7 +163,7 @@ function DraftDot() {
 
 /**
  * Presentational pin row. The `label` and `iconNode` are computed by the
- * parent `PinRow` from cached issue / project detail queries — keeping
+ * parent `PinRow` from cached issue / project detail queries �?keeping
  * this component dumb means the dnd-kit / navigation wiring lives in
  * one place and the data flow is explicit.
  */
@@ -247,7 +251,7 @@ function SortablePinItem({
  * regardless of `pin.item_type`.
  *
  * Loading: render a flat skeleton so the sidebar height doesn't jump.
- * Missing (deleted item / 404): render nothing — the row hides itself
+ * Missing (deleted item / 404): render nothing �?the row hides itself
  * until the user unpins manually or a server-side cascade catches up.
  */
 function PinRow({
@@ -288,7 +292,7 @@ function PinRow({
     const issue = issueQuery.data;
     const label = issue.title;
     const iconNode = (
-      /* Override parent [&_svg]:size-4 — pinned items need smaller icons to match sm size */
+      /* Override parent [&_svg]:size-4 �?pinned items need smaller icons to match sm size */
       <StatusIcon status={issue.status} className="!size-3.5 shrink-0" />
     );
     return (
@@ -419,11 +423,11 @@ export function AppSidebar({ topSlot, searchSlot, headerClassName, headerStyle }
     mutationFn: (id: string) => api.acceptInvitation(id),
     // After accepting an invitation, navigate INTO the newly-joined workspace.
     // Otherwise the user stays on their current workspace and just sees the
-    // new one appear in the dropdown — silent and confusing (this is MUL-820).
+    // new one appear in the dropdown �?silent and confusing (this is MUL-820).
     onSuccess: async (_, invitationId) => {
       const invitation = myInvitations.find((i) => i.id === invitationId);
       queryClient.invalidateQueries({ queryKey: workspaceKeys.myInvitations() });
-      // staleTime: 0 forces a real network fetch — we need the joined workspace
+      // staleTime: 0 forces a real network fetch �?we need the joined workspace
       // in the list before we can resolve its slug for navigation.
       const list = await queryClient.fetchQuery({
         ...workspaceListOptions(),
@@ -447,7 +451,7 @@ export function AppSidebar({ topSlot, searchSlot, headerClassName, headerStyle }
   // Global "C" shortcut: opens whichever create mode the user landed on last
   // (agent vs manual), persisted in useCreateModeStore. The mode switch lives
   // inside both modal footers so users can flip without remembering which
-  // shortcut goes where — `c` always means "open the create flow I prefer".
+  // shortcut goes where �?`c` always means "open the create flow I prefer".
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key !== "c" && e.key !== "C") return;

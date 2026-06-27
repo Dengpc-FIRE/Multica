@@ -121,6 +121,14 @@ import type {
   CreateBillingCheckoutSessionResponse,
   BillingCheckoutSessionStatus,
   CreateBillingPortalSessionResponse,
+  Workflow,
+  WorkflowRun,
+  ListWorkflowsResponse,
+  GetWorkflowResponse,
+  ListWorkflowRunsResponse,
+  WorkflowValidationResponse,
+  CreateWorkflowRequest,
+  UpdateWorkflowRequest,
 } from "../types";
 import type { OnboardingCompletionPath } from "../onboarding/types";
 import type {
@@ -170,6 +178,14 @@ import {
   EMPTY_LIST_AUTOPILOTS_RESPONSE,
   ListIssuesResponseSchema,
   ListWebhookDeliveriesResponseSchema,
+  ListWorkflowsResponseSchema,
+  GetWorkflowResponseSchema,
+  ListWorkflowRunsResponseSchema,
+  WorkflowRunSchema,
+  WorkflowValidationResponseSchema,
+  EMPTY_LIST_WORKFLOWS_RESPONSE,
+  EMPTY_GET_WORKFLOW_RESPONSE,
+  EMPTY_LIST_WORKFLOW_RUNS_RESPONSE,
   RuntimeHourlyActivityListSchema,
   RuntimeUsageByAgentListSchema,
   RuntimeUsageByHourListSchema,
@@ -254,7 +270,7 @@ export class PreviewTooLargeError extends Error {
 
 // Thrown by getAttachmentTextContent when the server's text whitelist
 // rejects the content type. Normally the client's isPreviewable() guard
-// catches this earlier, but the two whitelists can drift — surfacing the
+// catches this earlier, but the two whitelists can drift �?surfacing the
 // 415 as a typed error makes the drift visible.
 export class PreviewUnsupportedError extends Error {
   constructor() {
@@ -338,9 +354,9 @@ export class ApiClient {
   }
 
   // Sends the request with the standard headers (auth, CSRF, request id,
-  // client identity) and runs the shared error path (401 → handleUnauthorized,
+  // client identity) and runs the shared error path (401 �?handleUnauthorized,
   // structured ApiError, status-aware log level). Returns the raw Response so
-  // callers can decide how to decode the body — JSON for the typed `fetch<T>`
+  // callers can decide how to decode the body �?JSON for the typed `fetch<T>`
   // path, plain text for the attachment-preview proxy, etc.
   private async fetchRaw(
     path: string,
@@ -357,7 +373,7 @@ export class ApiClient {
       ...((init?.headers as Record<string, string>) ?? {}),
     };
 
-    this.logger.info(`→ ${method} ${path}`, { rid });
+    this.logger.info(`�?${method} ${path}`, { rid });
 
     const res = await fetch(`${this.baseUrl}${path}`, {
       ...init,
@@ -369,11 +385,11 @@ export class ApiClient {
       if (res.status === 401) this.handleUnauthorized();
       const { message, body } = await this.parseErrorBody(res, `API error: ${res.status} ${res.statusText}`);
       const logLevel = res.status === 404 ? "warn" : "error";
-      this.logger[logLevel](`← ${res.status} ${path}`, { rid, duration: `${Date.now() - start}ms`, error: message });
+      this.logger[logLevel](`�?${res.status} ${path}`, { rid, duration: `${Date.now() - start}ms`, error: message });
       throw new ApiError(message, res.status, res.statusText, body);
     }
 
-    this.logger.info(`← ${res.status} ${path}`, { rid, duration: `${Date.now() - start}ms` });
+    this.logger.info(`�?${res.status} ${path}`, { rid, duration: `${Date.now() - start}ms` });
     return res;
   }
 
@@ -609,7 +625,7 @@ export class ApiClient {
     });
   }
 
-  /** Batched variant — returns children for multiple parents in one request.
+  /** Batched variant �?returns children for multiple parents in one request.
    *  Avoids an N-request fan-out in Swimlane (one per visible parent lane).
    *  parentIds must be non-empty; pass a sorted, deduplicated list so the
    *  React Query cache key is stable across renders. */
@@ -941,7 +957,7 @@ export class ApiClient {
   }
 
   // ---------------------------------------------------------------------
-  // Cloud Billing — proxies to multica-cloud /api/v1/billing/*. The
+  // Cloud Billing �?proxies to multica-cloud /api/v1/billing/*. The
   // multica-api server stamps X-User-ID and forwards bytes; everything
   // here is upstream-shaped. See packages/core/types/billing.ts for the
   // response field documentation.
@@ -1056,7 +1072,7 @@ export class ApiClient {
   async createCloudBillingPortalSession(): Promise<CreateBillingPortalSessionResponse> {
     const res = await this.fetchRaw("/api/cloud-billing/portal-sessions", {
       method: "POST",
-      // Body is intentionally absent — the upstream endpoint requires no
+      // Body is intentionally absent �?the upstream endpoint requires no
       // payload today. fetchRaw with no body skips the Content-Type
       // default; that's fine because there's nothing to declare.
     });
@@ -1079,7 +1095,7 @@ export class ApiClient {
   // the cascade-mode confirmation dialog and submits the user-confirmed
   // active agent set here. Server compares the snapshot to the live set
   // inside the transaction and refuses with `code: "runtime_delete_plan_changed"`
-  // (same shape, fresh `active_agents`) if they don't match — caller should
+  // (same shape, fresh `active_agents`) if they don't match �?caller should
   // re-render the agent list and force the user to re-confirm.
   async archiveAgentsAndDeleteRuntime(
     runtimeId: string,
@@ -1230,7 +1246,7 @@ export class ApiClient {
   }
 
   // ---------------------------------------------------------------------------
-  // Workspace dashboard — three independent rollups for `/{slug}/dashboard`.
+  // Workspace dashboard �?three independent rollups for `/{slug}/dashboard`.
   // Each accepts an optional `project_id` to narrow the scope to one project.
   // Cost is computed client-side from the model pricing table (same contract
   // as the per-runtime endpoints above).
@@ -1456,7 +1472,7 @@ export class ApiClient {
   //
   // `workspaceSlug` overrides the default `X-Workspace-Slug` header (which
   // follows the active workspace) so a caller can read a SPECIFIC workspace's
-  // preferences — e.g. honoring the mute setting of the workspace an inbox
+  // preferences �?e.g. honoring the mute setting of the workspace an inbox
   // notification came from while the user is viewing a different one (#3766).
   async getNotificationPreferences(workspaceSlug?: string): Promise<NotificationPreferenceResponse> {
     return this.fetch(
@@ -1655,7 +1671,7 @@ export class ApiClient {
 
     const rid = createRequestId();
     const start = Date.now();
-    this.logger.info("→ POST /api/upload-file", { rid });
+    this.logger.info("�?POST /api/upload-file", { rid });
 
     const res = await fetch(`${this.baseUrl}/api/upload-file`, {
       method: "POST",
@@ -1667,11 +1683,11 @@ export class ApiClient {
     if (!res.ok) {
       if (res.status === 401) this.handleUnauthorized();
       const message = await this.parseErrorMessage(res, `Upload failed: ${res.status}`);
-      this.logger.error(`← ${res.status} /api/upload-file`, { rid, duration: `${Date.now() - start}ms`, error: message });
+      this.logger.error(`�?${res.status} /api/upload-file`, { rid, duration: `${Date.now() - start}ms`, error: message });
       throw new Error(message);
     }
 
-    this.logger.info(`← ${res.status} /api/upload-file`, { rid, duration: `${Date.now() - start}ms` });
+    this.logger.info(`�?${res.status} /api/upload-file`, { rid, duration: `${Date.now() - start}ms` });
     const raw = (await res.json()) as unknown;
     return parseWithFallback(raw, AttachmentResponseSchema, EMPTY_ATTACHMENT, {
       endpoint: "POST /api/upload-file",
@@ -1729,7 +1745,7 @@ export class ApiClient {
       // existed returns 404 for the unknown route. Fall back to the legacy
       // full-list endpoint so chat never white-screens regardless of whether
       // the server or the client deploys first. Only the initial (cursorless)
-      // page falls back — the legacy endpoint returns every message at once, so
+      // page falls back �?the legacy endpoint returns every message at once, so
       // the fallback page reports has_more: false and there is no follow-up
       // request to translate. A 404 on a cursor request is an unexpected state
       // and propagates instead of duplicating the whole list.
@@ -1804,7 +1820,7 @@ export class ApiClient {
   // the preview dispatcher can choose between markdown / html / plain code.
   //
   // Routes through `fetchRaw` so it inherits the standard auth headers,
-  // 401 → handleUnauthorized recovery, request-id logging, and ApiError
+  // 401 �?handleUnauthorized recovery, request-id logging, and ApiError
   // shape. 413 / 415 are translated to typed `Preview*Error` instances so
   // the modal can render specific fallbacks instead of generic failure.
   async getAttachmentTextContent(
@@ -2019,6 +2035,139 @@ export class ApiClient {
     }) as SquadMemberStatusListResponse;
   }
 
+  // Workflows
+  async listWorkflows(params?: { include_archived?: boolean }): Promise<ListWorkflowsResponse> {
+    const search = new URLSearchParams();
+    if (params?.include_archived) search.set("include_archived", "true");
+    const raw = await this.fetch<unknown>(`/api/workflows?${search}`);
+    return parseWithFallback(raw, ListWorkflowsResponseSchema, EMPTY_LIST_WORKFLOWS_RESPONSE as ListWorkflowsResponse, {
+      endpoint: "GET /api/workflows",
+    });
+  }
+
+  async getWorkflow(id: string): Promise<GetWorkflowResponse> {
+    const raw = await this.fetch<unknown>(`/api/workflows/${id}`);
+    return parseWithFallback(raw, GetWorkflowResponseSchema, EMPTY_GET_WORKFLOW_RESPONSE as GetWorkflowResponse, {
+      endpoint: "GET /api/workflows/:id",
+    });
+  }
+
+  async createWorkflow(data: CreateWorkflowRequest): Promise<Workflow> {
+    return this.fetch("/api/workflows", {
+      method: "POST",
+      body: JSON.stringify(data),
+    });
+  }
+
+  async updateWorkflow(id: string, data: UpdateWorkflowRequest): Promise<Workflow> {
+    return this.fetch(`/api/workflows/${id}`, {
+      method: "PATCH",
+      body: JSON.stringify(data),
+    });
+  }
+
+  async archiveWorkflow(id: string): Promise<Workflow> {
+    return this.fetch(`/api/workflows/${id}`, { method: "DELETE" });
+  }
+
+  async validateWorkflow(id: string): Promise<WorkflowValidationResponse> {
+    const raw = await this.fetch<unknown>(`/api/workflows/${id}/validate`, { method: "POST" });
+    return parseWithFallback(raw, WorkflowValidationResponseSchema, { valid: false, issues: [] }, {
+      endpoint: "POST /api/workflows/:id/validate",
+    });
+  }
+
+  async startWorkflowRun(id: string, input?: unknown): Promise<WorkflowRun> {
+    const raw = await this.fetch<unknown>(`/api/workflows/${id}/runs`, {
+      method: "POST",
+      body: JSON.stringify({ input: input ?? {} }),
+    });
+    return parseWithFallback(raw, WorkflowRunSchema, {
+      id: "",
+      workflow_id: id,
+      workspace_id: "",
+      status: "failed",
+      input: {},
+      output: null,
+      failure_reason: "malformed response",
+      created_by_type: "member",
+      created_by_id: "",
+      started_at: null,
+      completed_at: null,
+      created_at: "",
+      steps: [],
+    } as WorkflowRun, { endpoint: "POST /api/workflows/:id/runs" });
+  }
+
+  async listWorkflowRuns(id: string, params?: { limit?: number; offset?: number }): Promise<ListWorkflowRunsResponse> {
+    const search = new URLSearchParams();
+    if (params?.limit) search.set("limit", params.limit.toString());
+    if (params?.offset) search.set("offset", params.offset.toString());
+    const raw = await this.fetch<unknown>(`/api/workflows/${id}/runs?${search}`);
+    return parseWithFallback(raw, ListWorkflowRunsResponseSchema, EMPTY_LIST_WORKFLOW_RUNS_RESPONSE as ListWorkflowRunsResponse, {
+      endpoint: "GET /api/workflows/:id/runs",
+    });
+  }
+
+  async getWorkflowRun(id: string, runId: string): Promise<WorkflowRun> {
+    const raw = await this.fetch<unknown>(`/api/workflows/${id}/runs/${runId}`);
+    return parseWithFallback(raw, WorkflowRunSchema, {
+      id: runId,
+      workflow_id: id,
+      workspace_id: "",
+      status: "failed",
+      input: {},
+      output: null,
+      failure_reason: "malformed response",
+      created_by_type: "member",
+      created_by_id: "",
+      started_at: null,
+      completed_at: null,
+      created_at: "",
+      steps: [],
+    } as WorkflowRun, { endpoint: "GET /api/workflows/:id/runs/:runId" });
+  }
+
+  async resumeWorkflowRun(id: string, runId: string, output?: unknown): Promise<WorkflowRun> {
+    const raw = await this.fetch<unknown>(`/api/workflows/${id}/runs/${runId}/resume`, {
+      method: "POST",
+      body: JSON.stringify({ output: output ?? { approved: true } }),
+    });
+    return parseWithFallback(raw, WorkflowRunSchema, {
+      id: runId,
+      workflow_id: id,
+      workspace_id: "",
+      status: "failed",
+      input: {},
+      output: null,
+      failure_reason: "malformed response",
+      created_by_type: "member",
+      created_by_id: "",
+      started_at: null,
+      completed_at: null,
+      created_at: "",
+      steps: [],
+    } as WorkflowRun, { endpoint: "POST /api/workflows/:id/runs/:runId/resume" });
+  }
+
+  async cancelWorkflowRun(id: string, runId: string): Promise<WorkflowRun> {
+    const raw = await this.fetch<unknown>(`/api/workflows/${id}/runs/${runId}/cancel`, { method: "POST" });
+    return parseWithFallback(raw, WorkflowRunSchema, {
+      id: runId,
+      workflow_id: id,
+      workspace_id: "",
+      status: "cancelled",
+      input: {},
+      output: null,
+      failure_reason: null,
+      created_by_type: "member",
+      created_by_id: "",
+      started_at: null,
+      completed_at: null,
+      created_at: "",
+      steps: [],
+    } as WorkflowRun, { endpoint: "POST /api/workflows/:id/runs/:runId/cancel" });
+  }
   // Autopilots
   async listAutopilots(params?: { status?: string }): Promise<ListAutopilotsResponse> {
     const search = new URLSearchParams();
@@ -2100,7 +2249,7 @@ export class ApiClient {
     );
   }
 
-  // Webhook deliveries — list is slim (no raw_body / selected_headers /
+  // Webhook deliveries �?list is slim (no raw_body / selected_headers /
   // response_body); detail returns the full row. Both responses are parsed
   // through a lenient schema so an unknown server-side `status` /
   // `signature_status` value degrades to a generic row instead of dropping
@@ -2140,7 +2289,7 @@ export class ApiClient {
 
   // Replay creates a NEW delivery row referencing the original via
   // `replayed_from_delivery_id`. Server rejects replays of
-  // signature-invalid / rejected deliveries with 400 — the UI keeps the
+  // signature-invalid / rejected deliveries with 400 �?the UI keeps the
   // button disabled for those rows, but the server is the source of truth.
   async replayAutopilotDelivery(
     autopilotId: string,
@@ -2192,7 +2341,7 @@ export class ApiClient {
     // against the corresponding accounts host (accounts.feishu.cn vs
     // accounts.larksuite.com) so the QR renders against the right
     // cloud up front. Empty / omitted region still resolves to Feishu
-    // server-side (RegionOrDefault) — we surface region as a required
+    // server-side (RegionOrDefault) �?we surface region as a required
     // arg here so every call site is forced to make a deliberate
     // choice rather than silently defaulting to mainland.
     const search = new URLSearchParams({ agent_id: agentId, region });

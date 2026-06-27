@@ -828,6 +828,25 @@ func NewRouterWithOptions(pool *pgxpool.Pool, hub *realtime.Hub, bus *events.Bus
 				})
 			})
 
+			// Workflows
+			r.Route("/api/workflows", func(r chi.Router) {
+				r.Get("/", h.ListWorkflows)
+				r.Post("/", h.CreateWorkflow)
+				r.Route("/{id}", func(r chi.Router) {
+					r.Get("/", h.GetWorkflow)
+					r.Patch("/", h.UpdateWorkflow)
+					r.Delete("/", h.ArchiveWorkflow)
+					r.Post("/validate", h.ValidateWorkflow)
+					r.Get("/runs", h.ListWorkflowRuns)
+					r.Post("/runs", h.StartWorkflowRun)
+					r.Route("/runs/{runId}", func(r chi.Router) {
+						r.Get("/", h.GetWorkflowRun)
+						r.Post("/resume", h.ResumeWorkflowRun)
+						r.Post("/cancel", h.CancelWorkflowRun)
+					})
+				})
+			})
+
 			// Pins
 			r.Route("/api/pins", func(r chi.Router) {
 				r.Get("/", h.ListPins)

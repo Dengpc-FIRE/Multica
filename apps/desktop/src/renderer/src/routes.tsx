@@ -18,6 +18,7 @@ import { IssuesPage } from "@multica/views/issues/components";
 import { ProjectsPage } from "@multica/views/projects/components";
 import { DashboardPage } from "@multica/views/dashboard";
 import { AutopilotsPage } from "@multica/views/autopilots/components";
+import { WorkflowsPage } from "@multica/views/workflows";
 import { MyIssuesPage } from "@multica/views/my-issues";
 import { SkillsPage } from "@multica/views/skills";
 import { DesktopRuntimesPage } from "./components/desktop-runtimes-page";
@@ -93,14 +94,14 @@ function PageShell() {
  * Route definitions shared by all tabs.
  *
  * Every tab path is workspace-scoped: `/{slug}/{route}/...`. Pre-workspace
- * flows (create workspace, accept invite) are NOT routes — they render as a
+ * flows (create workspace, accept invite) are NOT routes �?they render as a
  * window-level overlay via `WindowOverlay`, dispatched by the navigation
  * adapter's transition-path interception. The `activeWorkspaceSlug` in the
  * tab store decides which workspace's tabs are visible in the TabBar;
  * workspace-less state (zero-workspace user) shows the overlay instead.
  *
  * The root index route stays as a harmless safety net. With per-workspace
- * tabs, nothing should construct a tab at `/` — but if one ever slips
+ * tabs, nothing should construct a tab at `/` �?but if one ever slips
  * through (malformed persisted state that dodges the migration, direct
  * router.navigate from unforeseen code), the index falls back to null
  * rather than 404; App.tsx's bootstrap repoints activeWorkspaceSlug on the
@@ -146,6 +147,11 @@ export const appRoutes: RouteObject[] = [
             path: "autopilots/:id",
             element: <AutopilotDetailPage />,
             handle: { title: "Autopilot" },
+          },
+          {
+            path: "workflows",
+            element: <WorkflowsPage />,
+            handle: { title: "Workflows" },
           },
           {
             path: "my-issues",

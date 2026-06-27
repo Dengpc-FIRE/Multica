@@ -13,6 +13,7 @@ import { issueKeys } from "../issues/queries";
 import { projectKeys } from "../projects/queries";
 import { pinKeys } from "../pins/queries";
 import { autopilotKeys } from "../autopilots/queries";
+import { workflowKeys } from "../workflows/queries";
 import { runtimeKeys } from "../runtimes/queries";
 import { labelKeys } from "../labels/queries";
 import {
@@ -165,7 +166,7 @@ function patchLatestChatMessagePage(
  * the old `OLD-N` keys until the next hard refresh.
  *
  * If the workspace isn't in the cached list (first observation), we
- * conservatively invalidate — the prefix is effectively "new" relative to
+ * conservatively invalidate �?the prefix is effectively "new" relative to
  * what's cached, so any issues already loaded under the old prefix would
  * be stale anyway.
  */
@@ -194,7 +195,7 @@ export function applyWorkspaceUpdatedToCache(
  * inbox item, not the currently active one: the user can be on workspace B
  * when an `inbox:new` for workspace A arrives, and macOS Notification Center
  * holds banners across workspace switches. Returns null when the workspace
- * cannot be resolved — callers must NOT fall back to the current slug (that
+ * cannot be resolved �?callers must NOT fall back to the current slug (that
  * recreates the wrong-workspace routing this exists to prevent, #3766) and
  * should show the notification without a deep link instead.
  */
@@ -232,7 +233,7 @@ export async function handleInboxNew(
   if (sourceWsId) onInboxNew(qc, sourceWsId, item);
   // Fire a native OS notification only when the app isn't focused. When
   // the user is already looking at Multica, the inbox sidebar's unread
-  // styling is enough — no need to interrupt with a banner. `desktopAPI`
+  // styling is enough �?no need to interrupt with a banner. `desktopAPI`
   // is injected by the preload script; its absence (web app) skips silently.
   if (typeof document !== "undefined" && document.hasFocus()) return;
   // Resolve the source workspace's slug once: it pins BOTH the mute check
@@ -244,8 +245,7 @@ export async function handleInboxNew(
   const slug = await resolveInboxSourceSlug(qc, sourceWsId);
   // Respect the SOURCE workspace's system-notification preference. Keying the
   // query on `sourceWsId` is not enough: the request resolves its workspace
-  // from the `X-Workspace-Slug` header, which follows the ACTIVE workspace —
-  // so a cold-cache lookup while viewing B would read B's mute setting and
+  // from the `X-Workspace-Slug` header, which follows the ACTIVE workspace �?  // so a cold-cache lookup while viewing B would read B's mute setting and
   // cache it under A's key. Passing the source slug scopes the fetch to A.
   // When the slug can't be resolved we read only an already-warm cache
   // (populated earlier with the correct workspace context) rather than fetch
@@ -269,8 +269,8 @@ export async function handleInboxNew(
   // item is attached to an issue, otherwise the inbox item id). `itemId`
   // is the inbox row's own id, needed to fire markInboxRead on click.
   // A null slug (workspace list unavailable / item from a workspace this
-  // client can't see) still shows the banner — the user should learn about
-  // the inbox item — but with an empty slug so the click is a no-op
+  // client can't see) still shows the banner �?the user should learn about
+  // the inbox item �?but with an empty slug so the click is a no-op
   // (the inbox bridge ignores empty slugs) instead of routing wrong.
   const payload: SystemNotificationPayload = {
     slug: slug ?? "",
@@ -292,7 +292,7 @@ export async function handleInboxNew(
     return;
   }
   // Web: the browser Notification API. No-op without granted permission or on
-  // SSR — the in-app inbox + unread badge still reflect the new item.
+  // SSR �?the in-app inbox + unread badge still reflect the new item.
   showWebNotification(payload);
 }
 
@@ -314,6 +314,7 @@ function invalidateWorkspaceScopedQueries(qc: QueryClient): void {
     qc.invalidateQueries({ queryKey: projectKeys.all(wsId) });
     qc.invalidateQueries({ queryKey: runtimeKeys.all(wsId) });
     qc.invalidateQueries({ queryKey: autopilotKeys.all(wsId) });
+    qc.invalidateQueries({ queryKey: workflowKeys.all(wsId) });
     qc.invalidateQueries({ queryKey: agentTaskSnapshotKeys.all(wsId) });
     qc.invalidateQueries({ queryKey: agentActivityKeys.all(wsId) });
     qc.invalidateQueries({ queryKey: agentRunCountsKeys.all(wsId) });
@@ -323,7 +324,7 @@ function invalidateWorkspaceScopedQueries(qc: QueryClient): void {
   // Per-issue caches are keyed without wsId, so the issueKeys.all(wsId)
   // prefix above does not reach them. They rely entirely on WS events for
   // freshness (staleTime: Infinity), so events missed while disconnected
-  // left them stale until a full reload — the inbox showed an agent's new
+  // left them stale until a full reload �?the inbox showed an agent's new
   // comment while the issue timeline didn't (#3953). Inactive caches only
   // get marked stale here and refetch on next mount; the one mounted issue
   // refetches immediately, same as its own useWSReconnect already does.
@@ -430,12 +431,12 @@ export function useRealtimeSync(
         const wsId = getCurrentWsId();
         if (wsId) {
           qc.invalidateQueries({ queryKey: workspaceKeys.squads(wsId) });
-          // squad:deleted triggers assignee transfer — refresh issues too.
+          // squad:deleted triggers assignee transfer �?refresh issues too.
           qc.invalidateQueries({ queryKey: issueKeys.all(wsId) });
         }
       },
       label: () => {
-        // label:created/updated/deleted — also refresh issues, since each
+        // label:created/updated/deleted �?also refresh issues, since each
         // issue carries a denormalized snapshot of its labels (rename/recolor
         // /delete on a label needs to flush the chips on every issue showing
         // it).
@@ -464,6 +465,18 @@ export function useRealtimeSync(
         const wsId = getCurrentWsId();
         if (wsId) qc.invalidateQueries({ queryKey: autopilotKeys.all(wsId) });
       },
+      workflow: () => {
+        const wsId = getCurrentWsId();
+        if (wsId) qc.invalidateQueries({ queryKey: workflowKeys.all(wsId) });
+      },
+      workflow_run: () => {
+        const wsId = getCurrentWsId();
+        if (wsId) qc.invalidateQueries({ queryKey: workflowKeys.all(wsId) });
+      },
+      workflow_step: () => {
+        const wsId = getCurrentWsId();
+        if (wsId) qc.invalidateQueries({ queryKey: workflowKeys.all(wsId) });
+      },
       github_installation: () => {
         const wsId = getCurrentWsId();
         if (wsId) qc.invalidateQueries({ queryKey: githubKeys.installations(wsId) });
@@ -474,19 +487,19 @@ export function useRealtimeSync(
       },
       pull_request: () => {
         // PR list is keyed by issue id, not workspace, so we invalidate all
-        // PR queries — the open issue detail page will refetch its own list.
+        // PR queries �?the open issue detail page will refetch its own list.
         qc.invalidateQueries({ queryKey: ["github", "pull-requests"] });
       },
       // Powers the agent presence cache: any task lifecycle change
       // (dispatch / completed / failed / cancelled) refreshes the
       // workspace-wide agent-task-snapshot query so per-agent presence
-      // reflects the change. task:message is NOT in this prefix path — it
+      // reflects the change. task:message is NOT in this prefix path �?it
       // stays in specificEvents to avoid an invalidate storm during long runs.
       task: () => {
         const wsId = getCurrentWsId();
         if (!wsId) return;
         qc.invalidateQueries({ queryKey: agentTaskSnapshotKeys.list(wsId) });
-        // 30d activity series shares the same lifecycle signal — any task
+        // 30d activity series shares the same lifecycle signal �?any task
         // completion / failure shifts the histogram. (Dispatch alone
         // doesn't change a completed_at-anchored series, but invalidating
         // here keeps the WS-handler shape uniform; the resulting refetch
@@ -496,23 +509,23 @@ export function useRealtimeSync(
         // 30-day run count likewise increments per task lifecycle event.
         qc.invalidateQueries({ queryKey: agentRunCountsKeys.last30d(wsId) });
         // Per-agent task list (Activity tab "Recent work"). Prefix match
-        // catches every agent's list — the per-agent detail key sits
+        // catches every agent's list �?the per-agent detail key sits
         // under agentTasks/<wsId>/<agentId>.
         qc.invalidateQueries({ queryKey: agentTasksKeys.all(wsId) });
         // Per-issue task list (issue-detail Execution log). Prefix match
-        // across all issues — keeps the contract "any task: event makes
+        // across all issues �?keeps the contract "any task: event makes
         // every list-of-tasks query stale" so cache stays fresh even
         // when the relevant component isn't currently mounted.
         qc.invalidateQueries({ queryKey: ["issues", "tasks"] });
         // Per-issue token usage card (issue-detail right rail). Same
-        // shape as the tasks invalidation above — any task lifecycle
+        // shape as the tasks invalidation above �?any task lifecycle
         // event shifts the aggregated usage numbers.
         qc.invalidateQueries({ queryKey: ["issues", "usage"] });
         // Squad members-status reads the same task lifecycle to flip
-        // working ↔ idle for each agent member.
+        // working �?idle for each agent member.
         invalidateSquadMemberStatusQueries(qc, wsId);
         // Comment trigger previews answer "who would a send wake right
-        // now" — the pending-task dedup guard makes that answer
+        // now" �?the pending-task dedup guard makes that answer
         // queue-dependent, so any task lifecycle change must refresh an
         // open composer's chips (e.g. an agent finishing its run becomes
         // triggerable again mid-typing).
@@ -548,14 +561,14 @@ export function useRealtimeSync(
       "chat:message", "chat:done", "chat:session_read", "chat:session_deleted",
       "chat:session_updated",
       // task:message stays out of the prefix path because it fires per
-      // streamed message during a long run — invalidating the snapshot on
+      // streamed message during a long run �?invalidating the snapshot on
       // every message would flood the network. Specific chat handlers below
       // still receive it via ws.on() (a separate subscription channel).
       "task:message",
       // task:completed / task:failed deliberately NOT here. They go through
       // both the task-prefix invalidate (refreshes the agent-task-snapshot
       // cache) AND the chat-specific ws.on() handlers below. The two
-      // channels are independent — onAny dispatch and ws.on are separate
+      // channels are independent �?onAny dispatch and ws.on are separate
       // subscriptions.
     ]);
 
@@ -774,7 +787,7 @@ export function useRealtimeSync(
       }
     });
 
-    // invitation:created — notify the invitee of a new pending invitation
+    // invitation:created �?notify the invitee of a new pending invitation
     const unsubInvitationCreated = ws.on("invitation:created", (p) => {
       const { workspace_name } = p as InvitationCreatedPayload;
       qc.invalidateQueries({ queryKey: workspaceKeys.myInvitations() });
@@ -784,7 +797,7 @@ export function useRealtimeSync(
       );
     });
 
-    // invitation:accepted / declined / revoked — refresh invitation lists
+    // invitation:accepted / declined / revoked �?refresh invitation lists
     const unsubInvitationAccepted = ws.on("invitation:accepted", () => {
       const currentWsId = getCurrentWsId();
       if (currentWsId) {
@@ -804,9 +817,9 @@ export function useRealtimeSync(
 
     // --- Chat / task events (global, survives ChatWindow unmount) ---
     //
-    // Single source of truth: the Query cache. No Zustand writes here — the
+    // Single source of truth: the Query cache. No Zustand writes here �?the
     // earlier mirror caused a race where the cache and store disagreed
-    // during the invalidate → refetch window and the UI rendered duplicates.
+    // during the invalidate �?refetch window and the UI rendered duplicates.
     //
     // task:message is written directly into the task-messages cache so the
     // live timeline updates in place. chat:message / chat:done /
@@ -858,7 +871,7 @@ export function useRealtimeSync(
       // clearing pending-task. Both writes land in the same React render
       // tick, so ChatMessageList sees `pendingAlreadyPersisted === true`
       // and the live TimelineView unmounts only after AssistantMessage has
-      // mounted — no flicker window. This applies TkDodo's "combine
+      // mounted �?no flicker window. This applies TkDodo's "combine
       // setQueryData (active query) + invalidateQueries (others)" pattern
       // (https://tkdodo.eu/blog/using-web-sockets-with-react-query).
       //
@@ -868,13 +881,13 @@ export function useRealtimeSync(
       // below, which keeps the old behavior alive.
       applyChatDoneToCache(qc, payload);
       invalidatePendingAggregate();
-      // Assistant message just landed → has_unread may have flipped to true.
+      // Assistant message just landed �?has_unread may have flipped to true.
       invalidateSessionLists();
     });
 
     // Chat task lifecycle writethrough: keep `chatKeys.pendingTask(sessionId)`
     // synchronized with the server state machine via setQueryData rather than
-    // invalidate-refetch. Same pattern as task:message — the WS payload
+    // invalidate-refetch. Same pattern as task:message �?the WS payload
     // carries everything we need, and an HTTP roundtrip just to read what we
     // already know would add latency to every stage transition.
     //
@@ -898,10 +911,10 @@ export function useRealtimeSync(
 
     // task:dispatch fires when the daemon claims the queued task. The daemon
     // immediately follows with StartTask, so dispatched→running is sub-second.
-    // We collapse that window by writing "running" directly — the pill jumps
+    // We collapse that window by writing "running" directly �?the pill jumps
     // from "Queued" straight to "Thinking", skipping a meaningless "Starting"
     // frame. Stage decision in TaskStatusPill maps "running" + empty
-    // taskMessages → "Thinking · Ns".
+    // taskMessages �?"Thinking · Ns".
     const unsubTaskDispatch = ws.on("task:dispatch", (p) => {
       const payload = p as TaskDispatchPayload;
       if (!payload.chat_session_id) return;
@@ -917,7 +930,7 @@ export function useRealtimeSync(
     // task:running fires when the daemon transitions a previously-parked task
     // (waiting_local_directory) back into the run phase. The dispatch→running
     // path is collapsed in the handler above, so this handler exists mainly to
-    // clear a stale `waiting_local_directory` pill — without it, the pill
+    // clear a stale `waiting_local_directory` pill �?without it, the pill
     // would stay parked even after the daemon resumed work.
     const unsubTaskRunning = ws.on("task:running", (p) => {
       const payload = p as TaskRunningPayload;
@@ -932,7 +945,7 @@ export function useRealtimeSync(
     });
 
     // task:waiting_local_directory fires when the daemon dequeues a task but
-    // can't acquire the local_directory path lock — another task on this
+    // can't acquire the local_directory path lock �?another task on this
     // daemon is in the same directory. Write the status so TaskStatusPill
     // can render the "Waiting for local directory" stage instead of pinning
     // a stale "Starting / Thinking" frame.
@@ -953,7 +966,7 @@ export function useRealtimeSync(
 
     // task:cancelled reaches us when:
     //   1. handleStop already cleared the cache locally (this is a no-op confirm)
-    //   2. another tab / admin / system cancels — this is the only path that
+    //   2. another tab / admin / system cancels �?this is the only path that
     //      drops the pending pill in those cases. Without it the pill spins
     //      forever in the second-tab scenario.
     // CancelTask also persists a best-effort assistant snapshot when the
@@ -982,7 +995,7 @@ export function useRealtimeSync(
       // already wrote the assistant message into the messages cache and
       // cleared `chatKeys.pendingTask`. This event is now only responsible
       // for refreshing the per-user cross-session aggregate that drives the
-      // FAB indicator — `chat:done` is per-session and doesn't carry that
+      // FAB indicator �?`chat:done` is per-session and doesn't carry that
       // information.
       invalidatePendingAggregate();
     });
@@ -998,7 +1011,7 @@ export function useRealtimeSync(
       // success message), so this path mirrors the task:completed handler:
       // clear the pending signal AND invalidate the messages list so the
       // failure bubble shows up without requiring a page refresh. Pre-#1823
-      // this branch only flipped pending — the comment "No new message"
+      // this branch only flipped pending �?the comment "No new message"
       // was true then, but FailTask now persists a row.
       qc.setQueryData(chatKeys.pendingTask(payload.chat_session_id), {});
       invalidateChatMessageQueries(qc, payload.chat_session_id);
@@ -1132,7 +1145,7 @@ export function useRealtimeSync(
   useEffect(() => {
     if (!ws) return;
     if (wsInstanceRef.current === null) {
-      // First non-null instance — store and skip invalidation.
+      // First non-null instance �?store and skip invalidation.
       wsInstanceRef.current = ws;
       return;
     }

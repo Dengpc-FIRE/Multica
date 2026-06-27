@@ -1,10 +1,10 @@
 /**
  * Centralized URL path builder. All navigation in shared packages (packages/views)
- * MUST go through this module — no hardcoded string paths.
+ * MUST go through this module �?no hardcoded string paths.
  *
  * Two kinds of paths:
- *  - workspace-scoped: paths.workspace(slug).xxx() — carry workspace in URL
- *  - global: paths.login(), paths.newWorkspace(), paths.invite(id) — pre-workspace routes
+ *  - workspace-scoped: paths.workspace(slug).xxx() �?carry workspace in URL
+ *  - global: paths.login(), paths.newWorkspace(), paths.invite(id) �?pre-workspace routes
  *
  * Why pure functions + builder pattern:
  *  - Changing a route shape (e.g. adding workspace slug prefix) becomes a single-file edit
@@ -25,6 +25,7 @@ function workspaceScoped(slug: string) {
     projectDetail: (id: string) => `${ws}/projects/${encode(id)}`,
     autopilots: () => `${ws}/autopilots`,
     autopilotDetail: (id: string) => `${ws}/autopilots/${encode(id)}`,
+    workflows: () => `${ws}/workflows`,
     agents: () => `${ws}/agents`,
     agentDetail: (id: string) => `${ws}/agents/${encode(id)}`,
     memberDetail: (id: string) => `${ws}/members/${encode(id)}`,
@@ -56,9 +57,9 @@ export const paths = {
 
 export type WorkspacePaths = ReturnType<typeof workspaceScoped>;
 
-// Prefixes — not slug names — because we match against full URL paths.
+// Prefixes �?not slug names �?because we match against full URL paths.
 // A path is global if it equals or begins with any of these.
-// Note: `/workspaces/` (trailing slash) is the prefix — `workspaces` is reserved,
+// Note: `/workspaces/` (trailing slash) is the prefix �?`workspaces` is reserved,
 // so any path starting with `/workspaces/...` is system-owned, not user-owned.
 const GLOBAL_PREFIXES = ["/login", "/workspaces/", "/invite/", "/invitations", "/onboarding", "/auth/", "/logout", "/signup"];
 
